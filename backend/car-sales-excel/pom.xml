@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.carsales</groupId>
+        <artifactId>car-sales-backend</artifactId>
+        <version>1.0.0</version>
+    </parent>
+
+    <artifactId>car-sales-excel</artifactId>
+    <packaging>jar</packaging>
+    <name>car-sales-excel</name>
+    <description>基于 Apache POI 的 Excel 读写适配器，不依赖 Spring</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.carsales</groupId>
+            <artifactId>car-sales-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+        </dependency>
+    </dependencies>
+</project>
+

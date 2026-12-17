@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.carsales.core.repository.ImportLogRepository">
+    <insert id="insert" parameterType="com.carsales.core.model.ImportBatchLog" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sales_import_log
+            (file_name, total_rows, inserted_rows, updated_rows, failed_rows, operator_id, operator_name)
+        VALUES
+            (#{fileName}, #{totalRows}, #{insertedRows}, #{updatedRows}, #{failedRows}, #{operatorId}, #{operatorName})
+    </insert>
+</mapper>

@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.carsales.core.repository.SalesRecordRepository">
+    <resultMap id="recordMap" type="com.carsales.core.model.SalesRecord">
+        <id property="id" column="id"/>
+        <result property="recordNo" column="record_no"/>
+        <result property="region" column="region"/>
+        <result property="quarter" column="quarter"/>
+        <result property="brandId" column="brand_id"/>
+        <result property="brandName" column="brand_name"/>
+        <result property="categoryCode" column="category_code"/>
+        <result property="salesQuantity" column="sales_quantity"/>
+        <result property="unitPrice" column="unit_price"/>
+        <result property="salesAmount" column="sales_amount"/>
+    </resultMap>
+
+    <sql id="joinedColumns">
+        s.id, s.record_no, s.region, s.quarter, s.brand_id, b.brand_name, b.category_code,
+        s.sales_quantity, s.unit_price, s.sales_amount
+    </sql>
+
+    <!-- 多关键字动态条件：哪个条件不为空，就把它拼进 WHERE。 -->
+    <sql id="searchFilters">
+        <where>
+            <if test="region != null and region != ''">
+                AND s.region = #{region}
+            </if>
+            <if test="brandId != null">
+                AND s.brand_id = #{brandId}
+            </if>
+            <if test="quarter != null">
+                AND s.quarter = #{quarter}
+            </if>
+            <if test="minQuantity != null">
+                AND s.sales_quantity &gt;= #{minQuantity}
+            </if>
+            <if test="maxQuantity != null">
+                AND s.sales_quantity &lt;= #{maxQuantity}
+            </if>
+        </where>
+    </sql>
+
+    <select id="search" parameterType="com.carsales.core.dto.SalesQuery" resultMap="recordMap">
+        SELECT <include refid="joinedColumns"/>
+        FROM sales_record s
+        JOIN brand_price b ON s.brand_id = b.id
+        <include refid="searchFilters"/>
+        ORDER BY
+        <choose>
+            <when test="sortBy == 'salesQuantity'">s.sales_quantity</when>
+            <when test="sortBy == 'unitPrice'">s.unit_price</when>
+            <when test="sortBy == 'salesAmount'">s.sales_amount</when>
+            <when test="sortBy == 'quarter'">s.quarter</when>
+            <when test="sortBy == 'region'">s.region</when>
+            <when test="sortBy == 'brandName'">b.brand_name</when>
+            <otherwise>s.record_no</otherwise>
+        </choose>
+        <choose>
+            <when test="sortOrder == 'desc'">DESC</when>
+            <otherwise>ASC</otherwise>
+        </choose>
+        , s.id ASC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+
+    <select id="count" parameterType="com.carsales.core.dto.SalesQuery" resultType="long">
+        SELECT COUNT(*)
+        FROM sales_record s
+        JOIN brand_price b ON s.brand_id = b.id
+        <include refid="searchFilters"/>
+    </select>
+
+    <select id="findAll" resultMap="recordMap">
+        SELECT <include refid="joinedColumns"/>
+        FROM sales_record s
+        JOIN brand_price b ON s.brand_id = b.id
+        ORDER BY s.record_no ASC, s.id ASC
+    </select>
+
+    <select id="findById" resultMap="recordMap">
+        SELECT <include refid="joinedColumns"/>
+        FROM sales_record s
+        JOIN brand_price b ON s.brand_id = b.id
+        WHERE s.id = #{id}
+    </select>
+
+    <select id="findByRecordNo" resultMap="recordMap">
+        SELECT <include refid="joinedColumns"/>
+        FROM sales_record s
+        JOIN brand_price b ON s.brand_id = b.id
+        WHERE s.record_no = #{recordNo}
+    </select>
+
+    <select id="countByBrandId" resultType="long">
+        SELECT COUNT(*) FROM sales_record WHERE brand_id = #{brandId}
+    </select>
+
+    <select id="countByBusinessKey" parameterType="com.carsales.core.model.SalesRecord" resultType="long">
+        SELECT COUNT(*)
+        FROM sales_record
+        WHERE region = #{region} AND quarter = #{quarter} AND brand_id = #{brandId}
+        <if test="id != null">
+            AND id != #{id}
+        </if>
+    </select>
+
+    <select id="findMaxRecordNumber" resultType="long">
+        SELECT COALESCE(MAX(CAST(record_no AS UNSIGNED)), 0)
+        FROM sales_record
+        WHERE record_no REGEXP '^[0-9]+$'
+    </select>
+
+    <insert id="insert" parameterType="com.carsales.core.model.SalesRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sales_record
+            (record_no, region, quarter, brand_id, sales_quantity, unit_price, sales_amount)
+        VALUES
+            (#{recordNo}, #{region}, #{quarter}, #{brandId}, #{salesQuantity}, #{unitPrice}, #{salesAmount})
+    </insert>
+
+    <update id="update" parameterType="com.carsales.core.model.SalesRecord">
+        UPDATE sales_record
+        SET record_no = #{recordNo},
+            region = #{region},
+            quarter = #{quarter},
+            brand_id = #{brandId},
+            sales_quantity = #{salesQuantity},
+            unit_price = #{unitPrice},
+            sales_amount = #{salesAmount}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM sales_record WHERE id = #{id}
+    </delete>
+</mapper>

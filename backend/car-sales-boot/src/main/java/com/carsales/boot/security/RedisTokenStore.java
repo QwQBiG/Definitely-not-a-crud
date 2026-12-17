@@ -1,0 +1,46 @@
+package com.carsales.boot.security;
+
+import com.carsales.core.gateway.TokenStore;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Component;
+
+import java.time.Duration;
+
+/**
+ * 用 Redis 保存登录令牌。
+ * Redis 的键会自动过期，所以用户登录两小时后令牌自动失效，不需要定时任务清理。
+ */
+@Component
+public class RedisTokenStore implements TokenStore {
+    private static final String KEY_PREFIX = "car-sales:login:token:";
+
+    private final StringRedisTemplate redisTemplate;
+
+    public RedisTokenStore(StringRedisTemplate redisTemplate) {
+        this.redisTemplate = redisTemplate;
+    }
+
+    @Override
+    public void save(String token, Long userId, long ttlSeconds) {
+        redisTemplate.opsForValue().set(KEY_PREFIX + token, String.valueOf(userId), Duration.ofSeconds(ttlSeconds));
+    }
+
+    @Override
+    public Long findUserId(String token) {
+        String value = redisTemplate.opsForValue().get(KEY_PREFIX + token);
+        if (value == null) {
+            return null;
+        }
+        try {
+            return Long.valueOf(value);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    @Override
+    public void remove(String token) {
+        redisTemplate.delete(KEY_PREFIX + token);
+    }
+}
+

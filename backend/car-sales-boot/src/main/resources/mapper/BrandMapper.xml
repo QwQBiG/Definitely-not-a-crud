@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.carsales.core.repository.BrandRepository">
+    <resultMap id="brandMap" type="com.carsales.core.model.BrandPrice">
+        <id property="id" column="id"/>
+        <result property="brandName" column="brand_name"/>
+        <result property="unitPrice" column="unit_price"/>
+        <result property="categoryCode" column="category_code"/>
+    </resultMap>
+
+    <sql id="brandColumns">id, brand_name, unit_price, category_code</sql>
+
+    <select id="findAll" resultMap="brandMap">
+        SELECT <include refid="brandColumns"/> FROM brand_price ORDER BY id ASC
+    </select>
+
+    <select id="findById" resultMap="brandMap">
+        SELECT <include refid="brandColumns"/> FROM brand_price WHERE id = #{id}
+    </select>
+
+    <select id="findByName" resultMap="brandMap">
+        SELECT <include refid="brandColumns"/> FROM brand_price WHERE brand_name = #{brandName}
+    </select>
+
+    <insert id="insert" parameterType="com.carsales.core.model.BrandPrice" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO brand_price (brand_name, unit_price, category_code)
+        VALUES (#{brandName}, #{unitPrice}, #{categoryCode})
+    </insert>
+
+    <update id="update" parameterType="com.carsales.core.model.BrandPrice">
+        UPDATE brand_price
+        SET brand_name = #{brandName},
+            unit_price = #{unitPrice},
+            category_code = #{categoryCode}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM brand_price WHERE id = #{id}
+    </delete>
+</mapper>
