@@ -4,9 +4,13 @@ import java.util.List;
 
 /** 分页查询的统一返回格式：当前页数据、总条数、页码和每页条数。 */
 public class PageResult<T> {
+    // 当前页真正要显示的数据列表。
     private final List<T> items;
+    // 满足筛选条件的总记录数，不是当前页条数。
     private final long total;
+    // 当前页码，从 1 开始。
     private final int page;
+    // 每页最多返回多少条记录。
     private final int pageSize;
 
     public PageResult(List<T> items, long total, int page, int pageSize) {

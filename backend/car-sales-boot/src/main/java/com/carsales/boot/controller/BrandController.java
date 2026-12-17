@@ -29,32 +29,36 @@ public class BrandController {
     }
 
     @GetMapping
+    /** 两种角色都可以查看全部品牌及对应质保、提成规则。 */
     public List<BrandView> list() {
         return brandService.listBrands();
     }
 
     @GetMapping("/{id}")
+    /** 按主键查看单个品牌。 */
     public BrandView get(@PathVariable Long id) {
         return brandService.getBrand(id);
     }
 
     @PostMapping
     @RequireRole(UserRole.ADMIN)
+    /** 管理员新增品牌，请求数据由 SaveBrandRequest 接收。 */
     public BrandView create(@RequestBody SaveBrandRequest request) {
         return brandService.createBrand(request);
     }
 
     @PutMapping("/{id}")
     @RequireRole(UserRole.ADMIN)
+    /** 管理员修改品牌当前价格或车型类别。 */
     public BrandView update(@PathVariable Long id, @RequestBody SaveBrandRequest request) {
         return brandService.updateBrand(id, request);
     }
 
     @DeleteMapping("/{id}")
     @RequireRole(UserRole.ADMIN)
+    /** 管理员删除未被任何销售记录引用的品牌。 */
     public Map<String, String> delete(@PathVariable Long id) {
         brandService.deleteBrand(id);
         return Collections.singletonMap("message", "品牌已删除");
     }
 }
-

@@ -10,18 +10,22 @@
 
     <sql id="brandColumns">id, brand_name, unit_price, category_code</sql>
 
+    <!-- 所有品牌按主键升序返回。 -->
     <select id="findAll" resultMap="brandMap">
         SELECT <include refid="brandColumns"/> FROM brand_price ORDER BY id ASC
     </select>
 
+    <!-- 销售记录新增或换品牌时用它读取品牌当前指导价。 -->
     <select id="findById" resultMap="brandMap">
         SELECT <include refid="brandColumns"/> FROM brand_price WHERE id = #{id}
     </select>
 
+    <!-- 按唯一品牌名查询，用于重名校验和 Excel 导入时匹配品牌主键。 -->
     <select id="findByName" resultMap="brandMap">
         SELECT <include refid="brandColumns"/> FROM brand_price WHERE brand_name = #{brandName}
     </select>
 
+    <!-- 插入品牌并把数据库生成的主键回填到对象中。 -->
     <insert id="insert" parameterType="com.carsales.core.model.BrandPrice" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO brand_price (brand_name, unit_price, category_code)
         VALUES (#{brandName}, #{unitPrice}, #{categoryCode})
@@ -35,6 +39,7 @@
         WHERE id = #{id}
     </update>
 
+    <!-- 如果品牌仍被销售记录外键引用，数据库会拒绝这条删除语句。 -->
     <delete id="deleteById">
         DELETE FROM brand_price WHERE id = #{id}
     </delete>

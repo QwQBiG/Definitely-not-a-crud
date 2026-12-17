@@ -41,6 +41,7 @@ public class AuthInterceptor implements HandlerInterceptor {
         if (!(handler instanceof HandlerMethod)) {
             return true;
         }
+        // 第一步：从 Authorization: Bearer xxx 中取出令牌，并查询它对应的用户。
         String token = readToken(request);
         UserView user;
         try {
@@ -52,6 +53,7 @@ public class AuthInterceptor implements HandlerInterceptor {
         request.setAttribute(CURRENT_USER, user);
         request.setAttribute(CURRENT_TOKEN, token);
 
+        // 第二步：查看 Controller 方法或类上有没有 @RequireRole，并检查当前角色是否在允许列表中。
         HandlerMethod method = (HandlerMethod) handler;
         RequireRole required = method.getMethodAnnotation(RequireRole.class);
         if (required == null) {
@@ -74,6 +76,7 @@ public class AuthInterceptor implements HandlerInterceptor {
     }
 
     private String readToken(HttpServletRequest request) {
+        // Bearer 后面跟着真正的随机令牌，前缀不区分大小写。
         String header = request.getHeader("Authorization");
         if (header != null && header.regionMatches(true, 0, "Bearer ", 0, 7)) {
             return header.substring(7).trim();
@@ -82,10 +85,10 @@ public class AuthInterceptor implements HandlerInterceptor {
     }
 
     private void writeError(HttpServletResponse response, int status, String message) throws Exception {
+        // 拦截器直接向响应写 JSON，保证 401/403 的返回结构与其它接口错误一致。
         response.setStatus(status);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         response.setContentType("application/json;charset=UTF-8");
         objectMapper.writeValue(response.getWriter(), Collections.singletonMap("message", message));
     }
 }
-

@@ -26,6 +26,7 @@ public class ExportController {
     }
 
     @GetMapping("/sales")
+    /** 查询全部记录并生成 xlsx 字节，通过响应头通知浏览器按附件下载。 */
     public ResponseEntity<byte[]> exportSales() {
         List<SalesRecord> records = salesService.listAllRecords();
         byte[] bytes = writer.write(records);
@@ -38,4 +39,3 @@ public class ExportController {
         return ResponseEntity.ok().headers(headers).body(bytes);
     }
 }
-

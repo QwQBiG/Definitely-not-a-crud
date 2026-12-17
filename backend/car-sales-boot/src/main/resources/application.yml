@@ -1,32 +1,41 @@
+# 后端 HTTP 端口；可用环境变量 SERVER_PORT 覆盖。
 server:
   port: ${SERVER_PORT:8080}
 
 spring:
   application:
+    # 服务名，出现在启动日志和部分监控输出中。
     name: car-sales-boot
+  # MySQL 数据源。URL、用户名、密码都支持环境变量，仓库不保存真实密码。
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
+    # useUnicode/characterEncoding 保证中文正常，serverTimezone 统一按上海时间解析日期。
     url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/car_sales?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
     username: ${DB_USERNAME:car_sales}
     password: ${DB_PASSWORD:}
+  # Redis 只保存带过期时间的登录令牌，默认连接本地 6380 专属实例。
   data:
     redis:
       host: ${REDIS_HOST:127.0.0.1}
       port: ${REDIS_PORT:6380}
       password: ${REDIS_PASSWORD:}
       timeout: 3s
+  # Excel 上传限制：单个文件最大 10MB，整个 multipart 请求也最大 10MB。
   servlet:
     multipart:
       max-file-size: 10MB
       max-request-size: 10MB
+  # JSON 中的日期时间按上海时区序列化。
   jackson:
     time-zone: Asia/Shanghai
 
+# MyBatis 到 resources/mapper 下寻找 XML；数据库下划线字段自动映射到 Java 驼峰属性。
 mybatis:
   mapper-locations: classpath:mapper/*.xml
   configuration:
     map-underscore-to-camel-case: true
 
+# 日志级别用到时再调细，默认 INFO 即可看到启动、SQL 初始化和异常错误。
 logging:
   level:
     root: INFO

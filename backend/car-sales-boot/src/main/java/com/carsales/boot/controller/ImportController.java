@@ -26,14 +26,15 @@ public class ImportController {
     }
 
     @PostMapping("/preview")
+    /** 先读取并校验上传的工作簿，返回逐行预览结果，此时数据库不会发生变化。 */
     public ImportPreview preview(@RequestParam("file") MultipartFile file) {
         return importFacade.preview(file);
     }
 
     @PostMapping("/commit")
+    /** 再次读取同一文件并把通过校验的数据正式写入数据库，同时记录管理员操作日志。 */
     public ImportResult commit(@RequestParam("file") MultipartFile file,
                                @RequestAttribute(AuthInterceptor.CURRENT_USER) UserView user) {
         return importFacade.commit(file, user);
     }
 }
-

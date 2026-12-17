@@ -12,27 +12,33 @@
 
     <sql id="userColumns">id, username, password_hash, display_name, role, enabled</sql>
 
+    <!-- 登录时按用户名取账号，连同密码密文一起返回给业务层核对。 -->
     <select id="findByUsername" resultMap="userMap">
         SELECT <include refid="userColumns"/> FROM sys_user WHERE username = #{username}
     </select>
 
+    <!-- 令牌里只保存用户编号，每次请求再按编号读取最新的角色和启用状态。 -->
     <select id="findById" resultMap="userMap">
         SELECT <include refid="userColumns"/> FROM sys_user WHERE id = #{id}
     </select>
 
+    <!-- 用户管理列表按主键升序显示。 -->
     <select id="findAll" resultMap="userMap">
         SELECT <include refid="userColumns"/> FROM sys_user ORDER BY id ASC
     </select>
 
+    <!-- 统计表中仍处于启用状态的管理员账号数量。 -->
     <select id="countEnabledAdmins" resultType="long">
         SELECT COUNT(*) FROM sys_user WHERE role = 'ADMIN' AND enabled = 1
     </select>
 
+    <!-- useGeneratedKeys 让 MySQL 自增主键回填到 Java 对象的 id 属性。 -->
     <insert id="insert" parameterType="com.carsales.core.model.UserAccount" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO sys_user (username, password_hash, display_name, role, enabled)
         VALUES (#{username}, #{passwordHash}, #{displayName}, #{role}, #{enabled})
     </insert>
 
+    <!-- 密码、名称、角色、启用状态四个字段一起更新。 -->
     <update id="update" parameterType="com.carsales.core.model.UserAccount">
         UPDATE sys_user
         SET password_hash = #{passwordHash},

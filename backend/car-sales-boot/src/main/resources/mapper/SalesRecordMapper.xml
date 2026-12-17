@@ -63,6 +63,7 @@
         LIMIT #{pageSize} OFFSET #{offset}
     </select>
 
+    <!-- 复用同一套动态筛选条件统计总条数，保证分页总数和列表口径一致。 -->
     <select id="count" parameterType="com.carsales.core.dto.SalesQuery" resultType="long">
         SELECT COUNT(*)
         FROM sales_record s
@@ -70,6 +71,7 @@
         <include refid="searchFilters"/>
     </select>
 
+    <!-- 统计分析和导出不分页，一次取出全部记录。 -->
     <select id="findAll" resultMap="recordMap">
         SELECT <include refid="joinedColumns"/>
         FROM sales_record s
@@ -77,6 +79,7 @@
         ORDER BY s.record_no ASC, s.id ASC
     </select>
 
+    <!-- 按主键查单条记录，同时关联品牌名称和类别代码。 -->
     <select id="findById" resultMap="recordMap">
         SELECT <include refid="joinedColumns"/>
         FROM sales_record s
@@ -84,6 +87,7 @@
         WHERE s.id = #{id}
     </select>
 
+    <!-- 按业务编号查重；导入时也靠它判断这一行应该新增还是更新。 -->
     <select id="findByRecordNo" resultMap="recordMap">
         SELECT <include refid="joinedColumns"/>
         FROM sales_record s
@@ -91,10 +95,12 @@
         WHERE s.record_no = #{recordNo}
     </select>
 
+    <!-- 删除品牌前统计引用数量。 -->
     <select id="countByBrandId" resultType="long">
         SELECT COUNT(*) FROM sales_record WHERE brand_id = #{brandId}
     </select>
 
+    <!-- 同地区、同季度、同品牌只能有一条记录；更新场景通过可选 id 条件排除自己。 -->
     <select id="countByBusinessKey" parameterType="com.carsales.core.model.SalesRecord" resultType="long">
         SELECT COUNT(*)
         FROM sales_record
@@ -104,12 +110,14 @@
         </if>
     </select>
 
+    <!-- 只把纯数字编号转成数字后取最大值，非数字编号不参与自动编号计算。 -->
     <select id="findMaxRecordNumber" resultType="long">
         SELECT COALESCE(MAX(CAST(record_no AS UNSIGNED)), 0)
         FROM sales_record
         WHERE record_no REGEXP '^[0-9]+$'
     </select>
 
+    <!-- 插入完整销售记录，单价快照和销售额都由业务层计算好再传入。 -->
     <insert id="insert" parameterType="com.carsales.core.model.SalesRecord" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO sales_record
             (record_no, region, quarter, brand_id, sales_quantity, unit_price, sales_amount)
@@ -117,6 +125,7 @@
             (#{recordNo}, #{region}, #{quarter}, #{brandId}, #{salesQuantity}, #{unitPrice}, #{salesAmount})
     </insert>
 
+    <!-- 按主键更新记录的业务字段，created_at 不动，updated_at 由数据库自动刷新。 -->
     <update id="update" parameterType="com.carsales.core.model.SalesRecord">
         UPDATE sales_record
         SET record_no = #{recordNo},

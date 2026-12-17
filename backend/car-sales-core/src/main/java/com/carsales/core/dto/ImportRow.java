@@ -9,12 +9,19 @@ import java.math.BigDecimal;
 public class ImportRow {
     /** 这一行在 Excel 里的行号（从 1 开始，表头是第 1 行）。 */
     private int rowNumber;
+    /** 单元格 A：业务记录编号。 */
     private String recordNo;
+    /** 单元格 B：销售地区。 */
     private String region;
+    /** 单元格 C：解析后的季度数字。 */
     private Integer quarter;
+    /** 单元格 D：品牌名称，用来匹配价格表。 */
     private String brandName;
+    /** 单元格 E：销售量。 */
     private Integer salesQuantity;
+    /** 从“销售单价”表匹配到的单价。 */
     private BigDecimal unitPrice;
+    /** 校验通过后由后端计算的销售额。 */
     private BigDecimal salesAmount;
     /** true 表示这一行通过校验，可以导入。 */
     private boolean valid;
@@ -42,4 +49,3 @@ public class ImportRow {
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
 }
-

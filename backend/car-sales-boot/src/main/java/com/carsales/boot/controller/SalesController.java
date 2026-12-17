@@ -40,27 +40,30 @@ public class SalesController {
     }
 
     @GetMapping("/{id}")
+    /** 按主键查询一条销售记录，用于编辑前回显等场景。 */
     public SalesRecord get(@PathVariable Long id) {
         return salesService.getRecord(id);
     }
 
     @PostMapping
     @RequireRole({UserRole.ADMIN, UserRole.SALES})
+    /** 管理员或销售员新增销售记录，单价、销售额和自动编号由业务层计算。 */
     public SalesRecord create(@RequestBody SaveSalesRequest request) {
         return salesService.createRecord(request);
     }
 
     @PutMapping("/{id}")
     @RequireRole({UserRole.ADMIN, UserRole.SALES})
+    /** 管理员或销售员修改指定记录，并返回修改后的完整记录。 */
     public SalesRecord update(@PathVariable Long id, @RequestBody SaveSalesRequest request) {
         return salesService.updateRecord(id, request);
     }
 
     @DeleteMapping("/{id}")
     @RequireRole(UserRole.ADMIN)
+    /** 只有管理员可以删除记录，销售员调用会被角色校验拦截。 */
     public Map<String, String> delete(@PathVariable Long id) {
         salesService.deleteRecord(id);
         return Collections.singletonMap("message", "销售记录已删除");
     }
 }
-

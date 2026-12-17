@@ -33,26 +33,29 @@ public class UserController {
     }
 
     @GetMapping
+    /** 管理员查看全部用户，返回内容不包含密码密文。 */
     public List<UserView> list() {
         return userService.listUsers();
     }
 
     @PostMapping
+    /** 管理员创建一个新账号，密码在业务层加密后入库。 */
     public UserView create(@RequestBody CreateUserRequest request) {
         return userService.createUser(request);
     }
 
     @PutMapping("/{id}")
+    /** 管理员修改指定用户；operatorId 是当前操作人，用来阻止停用或降级自己。 */
     public UserView update(@PathVariable Long id, @RequestBody UpdateUserRequest request,
                            @RequestAttribute(AuthInterceptor.CURRENT_USER) UserView currentUser) {
         return userService.updateUser(id, request, currentUser.getId());
     }
 
     @DeleteMapping("/{id}")
+    /** 管理员删除指定用户，当前登录账号由业务层保护不允许删除。 */
     public Map<String, String> delete(@PathVariable Long id,
                                       @RequestAttribute(AuthInterceptor.CURRENT_USER) UserView currentUser) {
         userService.deleteUser(id, currentUser.getId());
         return Collections.singletonMap("message", "用户已删除");
     }
 }
-

@@ -1,4 +1,10 @@
+/* 全局样式入口：定义主题变量、浏览器默认样式重置、Element Plus 外观微调，以及全站复用的动画与工具类。 */
+
+/* 主题变量：:root 选择器代表整个文档的根元素，下面所有 --xxx 变量都可以通过 var(--xxx) 在任意组件样式中引用。 */
 :root {
+  /* 基础色板：ink 系列是深蓝墨色（侧栏、深色文字），gold 系列是品牌金（强调、激活态），
+     cream / paper 是两种米白背景色，text / muted 是正文与次要文字色，line 是分隔线，
+     success / danger 分别表示成功与失败状态。 */
   --ink: #0a1220;
   --ink-2: #101b2e;
   --navy: #17253d;
@@ -11,11 +17,16 @@
   --line: rgba(20, 32, 52, 0.09);
   --success: #1c9d78;
   --danger: #d65b5b;
+  /* 卡片通用投影与圆角：阴影使用低透明度深蓝，营造轻微悬浮感；圆角统一为 20px。 */
   --shadow: 0 18px 48px rgba(16, 28, 48, 0.08);
   --radius: 20px;
+  /* 字体栈：--font-ui 用于正文与表单，--font-display 用于品牌名、大标题和大数字，
+     各自按顺序寻找系统里可用的字体，找不到时退回通用无衬线字体。 */
   --font-ui: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
   --font-display: "Bahnschrift", "DIN Alternate", "Segoe UI", "Microsoft YaHei", sans-serif;
 
+  /* Element Plus 主题覆盖：把组件库的主色（及其浅色/深色梯度）、成功/危险/警告色、圆角与字体
+     全部对齐到本项目的深蓝 + 金色视觉体系。组件内部样式会读取这些 --el-* 变量。 */
   --el-color-primary: #1b2b46;
   --el-color-primary-light-3: #40506b;
   --el-color-primary-light-5: #68758b;
@@ -30,10 +41,12 @@
   --el-font-family: var(--font-ui);
 }
 
+/* 盒模型重置：所有元素的 width / height 都包含内边距（padding）和边框（border），尺寸计算更直观，不易撑破布局。 */
 * {
   box-sizing: border-box;
 }
 
+/* 页面根节点：html、body 和 Vue 挂载点 #app 都占满宽度并至少撑满一屏高度，同时去掉浏览器默认的 margin，保证背景与布局铺满。 */
 html,
 body,
 #app {
@@ -42,11 +55,13 @@ body,
   margin: 0;
 }
 
+/* 字体渲染优化：开启字体抗锯齿，并优先保证字形的可读性而不是渲染速度。 */
 html {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
+/* 页面正文：使用界面字体栈、主文字色与米白背景；overflow-x: hidden 防止装饰光晕或位移动画产生横向滚动条。 */
 body {
   font-family: var(--font-ui);
   color: var(--text);
@@ -54,6 +69,7 @@ body {
   overflow-x: hidden;
 }
 
+/* 表单控件默认不继承父元素字体，这里让按钮、输入框、文本域和下拉框统一使用页面字体。 */
 button,
 input,
 textarea,
@@ -61,16 +77,20 @@ select {
   font-family: inherit;
 }
 
+/* 链接默认继承父元素颜色并去掉下划线，具体悬停或激活样式交给各自的类名决定。 */
 a {
   color: inherit;
   text-decoration: none;
 }
 
+/* 文本被鼠标选中时的配色：深色文字配半透明金色背景，与整体主题一致。 */
 ::selection {
   color: #08111f;
   background: rgba(232, 192, 120, 0.8);
 }
 
+/* 自定义滚动条（WebKit 内核浏览器）：整体宽高 9px，轨道透明；滑块是半透明灰蓝色的圆角细条。
+   2px 透明边框配合 background-clip: padding-box 让实际可见的滑块比占位窄一圈，看起来更轻巧；悬停时加深颜色。 */
 ::-webkit-scrollbar {
   width: 9px;
   height: 9px;
@@ -93,6 +113,9 @@ a {
   background-clip: padding-box;
 }
 
+/* 两个全局工具类：
+   .font-display 切换到展示字体并轻微加宽字距，用于品牌名、大标题和大数字；
+   .tabular-nums 启用等宽数字，使数字滚动或变化时每个字符占用相同宽度，避免相邻内容左右抖动。 */
 .font-display {
   font-family: var(--font-display);
   letter-spacing: 0.01em;
@@ -102,7 +125,9 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-/* Element Plus refinements */
+/* Element Plus 主题微调：以下规则覆盖组件库默认外观，让按钮、输入框、弹窗、表格、分页和表单与全站配色一致。 */
+
+/* 按钮：加粗并加一点字距；可点击按钮按下时下移 1px 作为反馈；实心主按钮附带柔和的深蓝投影。 */
 .el-button {
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -117,6 +142,8 @@ a {
   box-shadow: 0 8px 18px rgba(24, 39, 66, 0.2);
 }
 
+/* 输入类控件（输入框、选择器、文本域）：统一 11px 圆角，用内阴影充当 1px 边框；
+   悬停时边框加深，获得焦点时改为金色边框并叠加一圈半透明金色外发光。 */
 .el-input__wrapper,
 .el-select__wrapper,
 .el-textarea__inner {
@@ -135,6 +162,7 @@ a {
   box-shadow: 0 0 0 1px var(--gold-2) inset, 0 0 0 3px rgba(201, 149, 77, 0.14) !important;
 }
 
+/* 弹窗、确认框与消息提示：弹窗 22px、确认框 20px、消息提示 12px 圆角，都带投影突出层级；同时调整弹窗标题、主体和底部按钮区的留白。 */
 .el-dialog {
   border-radius: 22px;
   overflow: hidden;
@@ -161,6 +189,7 @@ a {
   padding: 10px 28px 24px;
 }
 
+/* 顶部飘出的消息提示：统一圆角与投影，使其浮在页面内容之上仍然清晰。 */
 .el-message-box {
   border-radius: 20px;
   padding: 10px;
@@ -171,6 +200,7 @@ a {
   box-shadow: 0 14px 36px rgba(10, 20, 38, 0.16);
 }
 
+/* 表格：通过 CSS 变量调整表头底色、表头文字色、行悬停底色和边框色；表头使用 12px 加粗大写字距，行高 54px。 */
 .el-table {
   --el-table-header-bg-color: #f5f4f1;
   --el-table-header-text-color: #596273;
@@ -192,6 +222,7 @@ a {
   height: 54px;
 }
 
+/* 分页：去掉按钮默认底色，悬停色改为品牌金；当前页按钮以深蓝底配金色文字突出显示。 */
 .el-pagination {
   --el-pagination-button-bg-color: transparent;
   --el-pagination-hover-color: var(--gold-2);
@@ -203,6 +234,7 @@ a {
   color: var(--gold);
 }
 
+/* 表单标签加粗并统一为深蓝灰色；标签组件 el-tag 统一为全圆角胶囊形状。 */
 .el-form-item__label {
   font-weight: 600;
   color: #364154;
@@ -213,6 +245,11 @@ a {
   font-weight: 600;
 }
 
+/* 全站复用的关键帧动画：
+   fadeUp —— 从下方 18px 且透明的位置淡入并上移到位，用于卡片入场；
+   fadeIn —— 只改变透明度；
+   spin —— 绕中心旋转 360°，供加载图标或自定义旋转元素引用；
+   pulseSoft —— 透明度在 0.55 到 1 之间循环，用于“在线”指示点的呼吸效果。 */
 @keyframes fadeUp {
   from {
     opacity: 0;
@@ -238,6 +275,8 @@ a {
   50% { opacity: 1; }
 }
 
+/* 页面级路由切换过渡：配合 AppLayout 中的 <transition name="page" mode="out-in">。
+   进入时从下方 10px 淡入，离开时向上 6px 淡出；进入与离开都只改变透明度和位移，耗时 0.24s。 */
 .page-enter-active,
 .page-leave-active {
   transition: opacity 0.24s ease, transform 0.24s ease;
@@ -253,6 +292,7 @@ a {
   transform: translateY(-6px);
 }
 
+/* 无障碍适配：当操作系统开启“减少动态效果”偏好时，把全站动画和过渡压缩到几乎瞬时且只播放一次，页面内容仍然完整显示。 */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

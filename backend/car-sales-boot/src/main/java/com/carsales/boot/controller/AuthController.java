@@ -32,14 +32,15 @@ public class AuthController {
     }
 
     @GetMapping("/me")
+    /** 从 request 属性里取出拦截器已经校验过的当前用户并原样返回。 */
     public UserView me(@RequestAttribute(AuthInterceptor.CURRENT_USER) UserView user) {
         return user;
     }
 
     @PostMapping("/logout")
+    /** 根据当前令牌删除 Redis 中的登录记录；即使令牌已过期也会返回成功。 */
     public Map<String, String> logout(@RequestAttribute(AuthInterceptor.CURRENT_TOKEN) String token) {
         authService.logout(token);
         return Collections.singletonMap("message", "已退出登录");
     }
 }
-

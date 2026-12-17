@@ -13,6 +13,7 @@ import java.util.Map;
 @RequestMapping("/api/health")
 public class HealthController {
     @GetMapping
+    /** 返回服务状态、服务名和当前时间，供启动检查或部署健康检查使用。 */
     public Map<String, Object> health() {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("status", "UP");
@@ -21,4 +22,3 @@ public class HealthController {
         return result;
     }
 }
-

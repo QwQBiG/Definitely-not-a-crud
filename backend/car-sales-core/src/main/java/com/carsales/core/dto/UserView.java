@@ -4,10 +4,15 @@ import com.carsales.core.enums.UserRole;
 
 /** 返回给页面的用户信息，故意不包含 passwordHash，避免泄露密码密文。 */
 public class UserView {
+    // 用户主键，修改或删除用户时用它定位。
     private Long id;
+    // 登录名，例如 admin。
     private String username;
+    // 中文显示名称，例如“系统管理员”。
     private String displayName;
+    // 角色枚举，序列化为 ADMIN 或 SALES。
     private UserRole role;
+    // true 表示允许登录；false 表示账号已停用。
     private boolean enabled;
 
     public UserView() {
@@ -37,4 +42,3 @@ public class UserView {
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
 }
-

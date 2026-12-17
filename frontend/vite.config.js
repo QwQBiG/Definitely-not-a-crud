@@ -3,6 +3,8 @@ import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
 
 export default defineConfig({
+  // 本地开发与项目根路径部署时默认使用 /；构建时可用 VITE_PUBLIC_BASE 指定子路径。
+  base: process.env.VITE_PUBLIC_BASE || '/',
   plugins: [vue()],
   resolve: {
     alias: {
@@ -31,4 +33,3 @@ export default defineConfig({
     }
   }
 })
-
