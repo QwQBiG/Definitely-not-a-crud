@@ -1,5 +1,5 @@
 <script setup>
-// 登录页面：左侧是品牌宣传与汽车插画，右侧是登录表单与演示账号快速填入入口。
+// 登录页面：左侧是品牌宣传与汽车插画，右侧是需要手动输入账号和密码的登录表单。
 // 登录成功后保存状态，并把用户送回登录前想访问的页面（或默认进入驾驶舱）。
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -12,12 +12,12 @@ const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
 
-// 登录表单数据（响应式对象）：用户名初始预填为 admin，口令输入框初始为空。
+// 登录表单数据（响应式对象）：用户名和密码初始都为空，由登录人手动输入。
 // 两个原生 input 通过 v-model 分别绑定这里的 username 与 password 字段。
-const form = reactive({ username: 'admin', password: '' })
+const form = reactive({ username: '', password: '' })
 // 是否正在提交登录请求：true 时提交按钮禁用并显示旋转图标与“正在验证身份…”文字，submit 开头也用它阻止重复提交。
 const loading = ref(false)
-// 登录失败时显示在表单里的错误说明；有值时错误条才渲染，开始新提交或填入演示信息时清空。
+// 登录失败时显示在表单里的错误说明；有值时错误条才渲染，开始新提交时清空。
 const errorText = ref('')
 // 是否让登录卡片播放左右抖动动画：fail() 时设为 true 触发，520ms 后复位，使下一次失败可以重新播放。
 const shake = ref(false)
@@ -31,20 +31,6 @@ const particles = Array.from({ length: 22 }, (_, index) => ({
   duration: `${4 + (index % 6)}s`,
   size: `${1 + (index % 3)}px`
 }))
-
-// 快速填入演示登录信息：入参 type 为 'admin' 或 'sales'，分别把对应角色的一套演示用户名与口令写入表单，
-// 同时清空错误文字并用成功消息提示；只填充不提交，用户仍需点击“进入数据中枢”。
-function fillAccount(type) {
-  if (type === 'admin') {
-    form.username = 'admin'
-    form.password = 'Admin@123456'
-  } else {
-    form.username = 'sales'
-    form.password = 'Sales@123456'
-  }
-  errorText.value = ''
-  ElMessage.success(type === 'admin' ? '已填入管理员演示账号，点击进入系统' : '已填入销售员演示账号，点击进入系统')
-}
 
 // 处理登录表单提交（模板 form 的 submit 事件已 .prevent 阻止页面刷新）：
 // 1) 正在加载则直接返回，避免重复请求；
@@ -270,27 +256,6 @@ function fail(message) {
               <span class="btn-sweep"></span>
             </button>
           </form>
-
-          <!-- 演示账号区：管理员与销售员两个按钮分别调用 fillAccount('admin') / fillAccount('sales')，
-               点击后只把对应演示信息填入上方表单并给出提示，不会自动提交登录。 -->
-          <div class="demo-box">
-            <div class="demo-title">
-              <span>演示账号 · 点击快速填入</span>
-              <i></i>
-            </div>
-            <div class="demo-options">
-              <button type="button" class="demo-account admin" @click="fillAccount('admin')">
-                <span class="demo-avatar"><el-icon><Monitor /></el-icon></span>
-                <span class="demo-copy"><strong>管理员</strong><small>admin</small></span>
-                <span class="demo-arrow"><el-icon><Right /></el-icon></span>
-              </button>
-              <button type="button" class="demo-account sales" @click="fillAccount('sales')">
-                <span class="demo-avatar"><el-icon><Sell /></el-icon></span>
-                <span class="demo-copy"><strong>销售员</strong><small>sales</small></span>
-                <span class="demo-arrow"><el-icon><Right /></el-icon></span>
-              </button>
-            </div>
-          </div>
 
           <!-- 卡片底部说明：提示登录凭证有效期与保护方式。 -->
           <div class="card-foot">
@@ -623,7 +588,7 @@ export default {
 /* 抖动反馈：给卡片加上 shake 类后播放 0.46s 的左右往复位移动画（shake 关键帧），用于登录失败提示。 */
 .shake { animation: shake 0.46s ease; }
 @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
-/* 卡片内容区：顶部一行是欢迎眉题与绿色安全胶囊；其下为标题和副标题；表单标签、输入容器、错误条、主按钮、演示账号入口与底部说明依次纵向排列。 */
+/* 卡片内容区：顶部一行是欢迎眉题与绿色安全胶囊；其下为标题和副标题；表单标签、输入容器、错误条、主按钮与底部说明依次纵向排列。 */
 .card-top {
   display: flex;
   align-items: center;
@@ -789,67 +754,6 @@ export default {
   border-top-color: #21180a;
   animation: spin 0.8s linear infinite;
 }
-/* 演示账号区：标题行左侧文字、右侧渐隐分隔线；下方两列按钮，每项含金色图标底座、角色名称与账号小字、右侧箭头；悬停时轻微上浮并出现金色边框与底色。 */
-.demo-box {
-  margin-top: 23px;
-}
-.demo-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-  color: rgba(179, 195, 219, 0.48);
-  font-size: 11px;
-  letter-spacing: 0.05em;
-  white-space: nowrap;
-}
-.demo-title i {
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.09), transparent);
-}
-.demo-options {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 11px;
-}
-.demo-account {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 10px 10px;
-  border-radius: 13px;
-  text-align: left;
-  color: #e5edf9;
-  cursor: pointer;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(167, 189, 222, 0.12);
-  transition: all 0.2s ease;
-}
-.demo-account:hover {
-  background: rgba(232, 192, 120, 0.08);
-  border-color: rgba(232, 192, 120, 0.34);
-  transform: translateY(-2px);
-}
-.demo-avatar {
-  width: 31px;
-  height: 31px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  color: #f2d38e;
-  background: rgba(232, 192, 120, 0.1);
-}
-.demo-copy {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.demo-copy strong { font-size: 12px; font-weight: 600; }
-.demo-copy small { color: rgba(172, 190, 214, 0.5); font-size: 10.5px; font-family: Consolas, monospace; }
-.demo-arrow { color: rgba(232, 192, 120, 0.45); display: grid; }
 /* 卡片底注与页脚：底注居中显示绿色对勾图标和浅色小字，上方有细分隔线；.login-footer 是页面最底部的两端对齐信息条，使用很小的展示字体、宽字距和低透明度灰蓝文字。 */
 .card-foot {
   display: flex;
@@ -899,7 +803,7 @@ export default {
   .login-main { gap: 26px; }
   .login-footer { flex-direction: column; gap: 6px; align-items: center; padding-top: 16px; }
 }
-/* 手机宽度（≤520px）：进一步收紧页头、主体与卡片内边距，缩小标题与说明字号，演示账号按钮由两列改为单列。 */
+/* 手机宽度（≤520px）：进一步收紧页头、主体与卡片内边距，缩小标题与说明字号。 */
 @media (max-width: 520px) {
   .login-header { padding: 24px 20px 0; }
   .login-main { padding: 22px 16px 20px; }
@@ -907,6 +811,5 @@ export default {
   .hero-bold { font-size: 42px; }
   .hero-desc { font-size: 13px; }
   .login-card { padding: 28px 22px 24px; border-radius: 24px; }
-  .demo-options { grid-template-columns: 1fr; }
 }
 </style>
