@@ -29,6 +29,7 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.io.Console;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.math.BigDecimal;
@@ -38,7 +39,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.Arrays;
-import java.util.Scanner;
 
 /**
  * 终端版菜单入口。
@@ -59,8 +59,6 @@ public class ConsoleMenu {
     private final SalesWorkbookWriter workbookWriter;
     /** 真实命令行窗口对应的 Console；输入输出被重定向时为 null，改用 Scanner 读取测试输入。 */
     private final Console console = System.console();
-    /** 非交互环境（管道、重定向、IDE 运行）下从标准输入按行读取。 */
-    private final Scanner scanner = new Scanner(System.in, StandardCharsets.UTF_8);
     private final PrintStream out = System.out;
     private final ConsoleBasics basics = new ConsoleBasics();
 
@@ -96,7 +94,6 @@ public class ConsoleMenu {
         } finally {
             // 正常退出或按 Ctrl+C 时都尝试注销令牌；Redis 暂时不可用也不影响退出程序。
             logoutQuietly();
-            scanner.close();
         }
     }
 
@@ -851,35 +848,28 @@ public class ConsoleMenu {
         return lastEof;
     }
 
-    /** 输出提示并读取一行输入，去掉首尾空格；输入流已经结束时记录 lastEof 并返回 null。 */
+    /**
+     * 输出提示并读取一行输入，去掉首尾空格；输入流已经结束时记录 lastEof 并返回 null。
+     * JDK 24 的 Console.readLine 会把反斜杠当作转义符删掉，导致 Windows 路径失去分隔符；
+     * 因此普通输入统一用 readRawLine 从 System.in 读取，原样保留路径中的反斜杠。
+     */
     private String readLine(String prompt) {
         out.print(prompt);
         out.flush();
         lastEof = false;
-        if (console != null) {
-            // 真实命令行窗口统一用 Console.readLine 读取整行，避免和 Scanner 的缓冲区混用造成输入错位。
-            String line = null;
-            try {
-                line = console.readLine();
-            } catch (RuntimeException ignored) {
-                // 极少数重定向环境会返回 Console 对象但读取失败，下面退回 Scanner。
-            }
-            if (line != null) {
-                return line.trim();
-            }
-        }
-        if (!scanner.hasNextLine()) {
+        String line = readRawLine();
+        if (line == null) {
             lastEof = true;
             out.println();
             return null;
         }
-        return scanner.nextLine().trim();
+        return line.trim();
     }
 
     /**
      * 读取密码时不把用户输入的真实字符显示在终端。
      * 真正在命令行窗口运行时使用 JDK 的 Console.readPassword() 关闭回显，按回车后只打印对应数量的星号；
-     * 输入被重定向（例如自动化测试）时 System.console() 为 null，退回普通按行读取并交给业务层校验。
+     * 输入被重定向（例如自动化测试）或原生密码读取不可用时，退回普通按行读取并交给业务层校验。
      */
     private String readPasswordMasked(String prompt) {
         if (console == null) {
@@ -895,7 +885,12 @@ public class ConsoleMenu {
         }
         if (secret == null) {
             out.println();
-            return readLineFromScanner();
+            String fallback = readRawLine();
+            if (fallback == null) {
+                lastEof = true;
+                return null;
+            }
+            return fallback.trim();
         }
         String password = new String(secret);
         // 读完立即擦掉字符数组中的原始内容，终端只显示与长度相同的星号。
@@ -904,13 +899,33 @@ public class ConsoleMenu {
         return password;
     }
 
-    /** 已经由调用者打印过提示后，直接从 Scanner 读取一行；用于 Console 方法不可用的重定向环境。 */
-    private String readLineFromScanner() {
-        if (!scanner.hasNextLine()) {
-            lastEof = true;
+    /**
+     * 从 System.in 逐字节读到换行并统一按 UTF-8 解码。
+     * 不使用带预读缓冲的 Scanner/Reader，避免它与原生密码读取争抢输入；也不经过 Console.readLine 的转义处理，
+     * 从而原样保留 Windows 路径中的反斜杠。输入结束且没有读到任何内容时返回 null。
+     */
+    private String readRawLine() {
+        try {
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            while (true) {
+                int value = System.in.read();
+                if (value == -1) {
+                    if (buffer.size() == 0) {
+                        return null;
+                    }
+                    break;
+                }
+                if (value == '\n') {
+                    break;
+                }
+                if (value != '\r') {
+                    buffer.write(value);
+                }
+            }
+            return buffer.toString(StandardCharsets.UTF_8);
+        } catch (IOException e) {
             return null;
         }
-        return scanner.nextLine().trim();
     }
 
     /** 把文本转成 Long；空串或不是数字时返回 null，由调用者决定怎样提示。 */
