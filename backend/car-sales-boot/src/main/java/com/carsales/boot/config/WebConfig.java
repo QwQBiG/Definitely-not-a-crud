@@ -18,6 +18,7 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
     @Override
+    /** 把登录与角色拦截器挂到 /api/** 上，登录接口和健康检查不做令牌校验。 */
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(authInterceptor)
                 .addPathPatterns("/api/**")
@@ -25,6 +26,7 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
     @Override
+    /** 只允许本地开发来源和正式主域名跨域访问 /api，并暴露下载文件名响应头。 */
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/api/**")
                 .allowedOriginPatterns("http://localhost:*", "http://127.0.0.1:*", "https://iqwqi.win", "https://www.iqwqi.win")

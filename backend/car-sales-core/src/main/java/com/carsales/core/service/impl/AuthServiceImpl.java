@@ -31,6 +31,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    /** 登录：校验输入 → 查用户 → BCrypt 核对密码 → 判断启用 → 生成 UUID 令牌 → 写入 TokenStore，返回令牌和用户视图。 */
     public LoginResult login(LoginRequest request) {
         if (request == null || isBlank(request.getUsername()) || isBlank(request.getPassword())) {
             throw new UnauthorizedException("请输入用户名和密码");
@@ -68,6 +69,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    /** 退出登录：令牌不为空时让 TokenStore 删除它，令牌立即失效。 */
     public void logout(String token) {
         if (!isBlank(token)) {
             tokenStore.remove(token);
@@ -84,4 +86,3 @@ public class AuthServiceImpl implements AuthService {
         return text == null || text.trim().isEmpty();
     }
 }
-

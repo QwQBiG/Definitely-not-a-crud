@@ -33,6 +33,7 @@ public class AuthInterceptor implements HandlerInterceptor {
     }
 
     @Override
+    /** 每个 API 请求进入 Controller 前先查令牌和角色；不通过时直接写 401/403 JSON 并结束请求。 */
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         // 浏览器的跨域预检请求不带令牌，直接放行 OPTIONS。
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
@@ -75,6 +76,7 @@ public class AuthInterceptor implements HandlerInterceptor {
         return true;
     }
 
+    /** 从 Authorization 请求头中截取 Bearer 后面的令牌；没有该前缀时返回 null。 */
     private String readToken(HttpServletRequest request) {
         // Bearer 后面跟着真正的随机令牌，前缀不区分大小写。
         String header = request.getHeader("Authorization");
@@ -84,6 +86,7 @@ public class AuthInterceptor implements HandlerInterceptor {
         return null;
     }
 
+    /** 设置 HTTP 状态码与 UTF-8 JSON 类型，把错误消息写成 {"message":"..."} 供前端统一显示。 */
     private void writeError(HttpServletResponse response, int status, String message) throws Exception {
         // 拦截器直接向响应写 JSON，保证 401/403 的返回结构与其它接口错误一致。
         response.setStatus(status);

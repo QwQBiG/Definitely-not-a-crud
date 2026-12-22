@@ -95,6 +95,7 @@ public class ConsoleMenu {
         }
     }
 
+    /** 打印终端版欢迎横幅，说明它与网页版共用同一套业务和数据库。 */
     private void printBanner() {
         out.println();
         out.println("╔══════════════════════════════════════════════════════════════╗");
@@ -216,6 +217,7 @@ public class ConsoleMenu {
         out.println("登录成功，欢迎 " + currentUser.getDisplayName() + "（" + currentUser.getRoleLabel() + "）。");
     }
 
+    /** 退出程序或输入结束时注销令牌；即使 Redis 不可用也只忽略注销错误，保证程序能正常退出。 */
     private void logoutQuietly() {
         if (currentToken != null) {
             try {
@@ -327,6 +329,7 @@ public class ConsoleMenu {
         printSalesTable(pageResult.getItems());
     }
 
+    /** 按固定列宽打印销售记录表格；没有数据时打印一行提示，便于用户判断查询结果。 */
     private void printSalesTable(List<SalesRecord> records) {
         out.printf("  %-4s %-5s %-6s %-5s %-6s %9s %13s %17s%n", "ID", "编号", "地区", "季度", "品牌", "销量(辆)", "成交单价(元)", "销售额(元)");
         if (records.isEmpty()) {
@@ -349,6 +352,7 @@ public class ConsoleMenu {
                 + " 元  销售额：" + r.getSalesAmount().toPlainString() + " 元");
     }
 
+    /** 新增流程：选品牌 → 填地区、季度、数量、可选编号 → 调用 SalesService 计算金额并存库。 */
     private void createSales() {
         out.println("\n──── 新增销售记录（成交单价自动取品牌当前价）────");
         printBrandOptions();
@@ -383,6 +387,7 @@ public class ConsoleMenu {
         printRecordDetail(created);
     }
 
+    /** 修改流程：先按 id 查旧记录并显示，再逐项输入新值；直接回车保持原字段值。 */
     private void updateSales() {
         out.println("\n──── 修改销售记录（输入新值；直接回车保持原值）────");
         String idText = readLine("请输入要修改的记录 id：");
@@ -437,6 +442,7 @@ public class ConsoleMenu {
         printRecordDetail(updated);
     }
 
+    /** 删除流程：确认当前用户是管理员，按 id 显示记录，二次确认后调用业务层删除。 */
     private void deleteSales() {
         if (!isAdmin()) {
             out.println("当前角色是销售员，只有管理员可以删除销售记录。");
@@ -471,11 +477,13 @@ public class ConsoleMenu {
         }
     }
 
+    /** 打印品牌编号、名称、类别、价格、质保和提成，供后续输入品牌编号时对照。 */
     private void printBrandOptions() {
         out.println("可选品牌：");
         printBrandTable(brandService.listBrands());
     }
 
+    /** 品牌与价格入口：所有登录用户可看列表；管理员还可继续选择新增、修改、删除。 */
     private void brandMenu() {
         out.println("\n════════════ 品牌与价格 ════════════");
         printBrandOptions();
@@ -502,6 +510,7 @@ public class ConsoleMenu {
         }
     }
 
+    /** 管理员新增品牌：读取名称、当前指导价、车型类别，再调用 BrandService 校验并保存。 */
     private void createBrand() {
         String name = readLine("品牌名称：");
         if (name == null) {
@@ -524,6 +533,7 @@ public class ConsoleMenu {
         printBrandTable(List.of(created));
     }
 
+    /** 管理员修改品牌：先显示旧值，输入的每一项留空则保留旧值，类别可选 1/2/3 或回车保持。 */
     private void updateBrand() {
         String idText = readLine("要修改的品牌编号：");
         Long id = parseLong(idText);
@@ -557,6 +567,7 @@ public class ConsoleMenu {
         printBrandTable(List.of(updated));
     }
 
+    /** 管理员删除品牌：确认后交给 BrandService；若已有销售记录引用，业务层会抛出异常并给出原因。 */
     private void deleteBrand() {
         String idText = readLine("要删除的品牌编号：");
         Long id = parseLong(idText);
@@ -701,6 +712,7 @@ public class ConsoleMenu {
         }
     }
 
+    /** 打印用户列表的 id、登录名、显示名、角色和启用状态，不显示密码密文。 */
     private void printUsers() {
         out.printf("  %-4s %-16s %-12s %-8s %s%n", "id", "用户名", "显示名称", "角色", "状态");
         for (UserView u : userService.listUsers()) {
@@ -709,6 +721,7 @@ public class ConsoleMenu {
         }
     }
 
+    /** 管理员创建用户：输入登录名、初始密码、显示名称、角色编号，由 UserService 加密密码并保存。 */
     private void createUser() {
         String username = readLine("新用户登录名（3～20位字母数字下划线）：");
         if (username == null) {
@@ -736,6 +749,7 @@ public class ConsoleMenu {
                 + " 角色=" + created.getRoleLabel());
     }
 
+    /** 管理员修改用户：显示旧值，回车保持原值；可改显示名、角色、启停并可选重置密码。 */
     private void updateUser() {
         Long id = parseLong(readLine("要修改的用户 id："));
         if (id == null) {
@@ -780,6 +794,7 @@ public class ConsoleMenu {
                 + "，状态=" + (updated.isEnabled() ? "启用" : "停用"));
     }
 
+    /** 管理员删除用户：确认后调用 UserService，当前登录账号和最后一个可用管理员由业务层保护。 */
     private void deleteUser() {
         Long id = parseLong(readLine("要删除的用户 id："));
         if (id == null) {
@@ -808,6 +823,7 @@ public class ConsoleMenu {
         return lastEof;
     }
 
+    /** 输出提示并读取一行输入，去掉首尾空格；输入流已经结束时记录 lastEof 并返回 null。 */
     private String readLine(String prompt) {
         out.print(prompt);
         out.flush();
@@ -820,6 +836,7 @@ public class ConsoleMenu {
         return scanner.nextLine().trim();
     }
 
+    /** 把文本转成 Long；空串或不是数字时返回 null，由调用者决定怎样提示。 */
     private Long parseLong(String text) {
         if (text == null || text.isEmpty()) {
             return null;
@@ -904,6 +921,7 @@ public class ConsoleMenu {
         }
     }
 
+    /** 读取 y/n 确认；直接回车采用 defaultYes 指定默认值，输入流结束时按取消处理返回 false。 */
     private boolean confirm(String question, boolean defaultYes) {
         String hint = defaultYes ? "Y/n" : "y/N";
         String answer = readLine(question + "？[" + hint + "]：");

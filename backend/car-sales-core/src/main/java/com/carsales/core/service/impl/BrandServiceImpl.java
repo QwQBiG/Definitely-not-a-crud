@@ -31,6 +31,7 @@ public class BrandServiceImpl implements BrandService {
     }
 
     @Override
+    /** 查询全部品牌并把每个数据库对象补充车型名称、质保年限、提成百分比后返回给页面。 */
     public List<BrandView> listBrands() {
         List<BrandView> result = new ArrayList<>();
         for (BrandPrice brand : brandRepository.findAll()) {
@@ -45,6 +46,7 @@ public class BrandServiceImpl implements BrandService {
     }
 
     @Override
+    /** 新增品牌：校验名称非空、价格大于 0、类别受支持，再检查重名，最后插入并返回视图。 */
     public BrandView createBrand(SaveBrandRequest request) {
         if (request == null) {
             throw new BusinessException("请填写品牌信息");
@@ -64,6 +66,7 @@ public class BrandServiceImpl implements BrandService {
     }
 
     @Override
+    /** 修改品牌：确认品牌存在并校验新数据，重名检查排除自己，更新当前价格和类别；历史成交快照不受影响。 */
     public BrandView updateBrand(Long id, SaveBrandRequest request) {
         BrandPrice existing = requireBrand(id);
         if (request == null) {
@@ -85,6 +88,7 @@ public class BrandServiceImpl implements BrandService {
     }
 
     @Override
+    /** 删除品牌：先确认存在；只要 sales_record 还有该品牌引用就拒绝删除，否则按主键删除。 */
     public void deleteBrand(Long id) {
         requireBrand(id);
         if (salesRecordRepository.countByBrandId(id) > 0) {
@@ -93,6 +97,7 @@ public class BrandServiceImpl implements BrandService {
         brandRepository.deleteById(id);
     }
 
+    /** 按主键取品牌，id 为空或数据库查不到时抛出“品牌不存在”的业务异常。 */
     private BrandPrice requireBrand(Long id) {
         BrandPrice brand = id == null ? null : brandRepository.findById(id);
         if (brand == null) {
@@ -116,6 +121,7 @@ public class BrandServiceImpl implements BrandService {
         return view;
     }
 
+    /** 去掉名称首尾空格，要求非空且不超过 50 个字，返回整理后的名称。 */
     private String checkName(String value) {
         String name = value == null ? "" : value.trim();
         if (name.isEmpty() || name.length() > 50) {
@@ -124,6 +130,7 @@ public class BrandServiceImpl implements BrandService {
         return name;
     }
 
+    /** 校验品牌价格非空且大于 0，四舍五入保留两位小数，并检查不超过数据库 DECIMAL 上限。 */
     private BigDecimal checkPrice(BigDecimal value) {
         if (value == null || value.compareTo(BigDecimal.ZERO) <= 0) {
             throw new BusinessException("品牌单价必须大于 0");
@@ -135,6 +142,7 @@ public class BrandServiceImpl implements BrandService {
         return price;
     }
 
+    /** 把类别代码转大写后检查是否属于 LUXURY、FAMILY、ECONOMY，非法值提示重新选择。 */
     private String checkCategory(String value) {
         String category = value == null ? "" : value.trim().toUpperCase();
         if (!VehicleFactory.supportedCategoryCodes().contains(category)) {

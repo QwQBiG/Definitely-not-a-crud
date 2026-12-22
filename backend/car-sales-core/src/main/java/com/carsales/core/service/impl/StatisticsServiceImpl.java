@@ -149,6 +149,7 @@ public class StatisticsServiceImpl implements StatisticsService {
         }
         Collections.sort(regionStats, new Comparator<DashboardStatistics.RegionStat>() {
             @Override
+            /** 销售额大的地区排前面；销售额相同再按地区名升序，保证排序结果稳定。 */
             public int compare(DashboardStatistics.RegionStat left, DashboardStatistics.RegionStat right) {
                 // 地区按销售额从高到低排列，金额相同时按名称排列。
                 int result = right.getSalesAmount().compareTo(left.getSalesAmount());
@@ -200,6 +201,7 @@ public class StatisticsServiceImpl implements StatisticsService {
         }
         Collections.sort(list, new Comparator<DashboardStatistics.BrandStat>() {
             @Override
+            /** 根据当前指标比较两个品牌：销量用 long 比较，金额和提成用 BigDecimal.compareTo；相同按品牌 id，再按升降序决定返回值正负。 */
             public int compare(DashboardStatistics.BrandStat left, DashboardStatistics.BrandStat right) {
                 int result;
                 if ("salesQuantity".equals(metric)) {

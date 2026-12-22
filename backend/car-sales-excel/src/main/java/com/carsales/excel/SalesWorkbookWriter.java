@@ -71,6 +71,7 @@ public class SalesWorkbookWriter {
         }
     }
 
+    /** 创建表头样式：白色加粗字体、深蓝纯色背景、水平居中、底部细边框。 */
     private CellStyle createHeaderStyle(Workbook workbook) {
         CellStyle style = workbook.createCellStyle();
         Font font = workbook.createFont();
@@ -84,6 +85,7 @@ public class SalesWorkbookWriter {
         return style;
     }
 
+    /** 把数据库里的类别代码转成导出表格要显示的中文类别名称。 */
     private String categoryName(String code) {
         if ("LUXURY".equals(code)) {
             return "豪华型";

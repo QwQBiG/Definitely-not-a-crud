@@ -34,6 +34,7 @@ public class SalesServiceImpl implements SalesService {
     }
 
     @Override
+    /** 分页查询：规范化页码、每页条数、筛选条件与排序白名单，先 count 总数，再按需查询当前页数据。 */
     public PageResult<SalesRecord> searchRecords(SalesQuery query) {
         if (query == null) {
             query = new SalesQuery();
@@ -87,6 +88,7 @@ public class SalesServiceImpl implements SalesService {
     }
 
     @Override
+    /** 新增记录：校验字段 → 查品牌当前价 → 生成或检查编号 → 创建价格快照并算金额 → 检查业务唯一键 → 插入 → 查回完整记录。 */
     public SalesRecord createRecord(SaveSalesRequest request) {
         checkRequest(request);
         BrandPrice brand = requireBrand(request.getBrandId());
@@ -114,6 +116,7 @@ public class SalesServiceImpl implements SalesService {
     }
 
     @Override
+    /** 修改记录：先取旧记录，校验编号、地区等；同品牌保留原单价快照，换品牌才采用新价，重算金额并检查唯一键后更新。 */
     public SalesRecord updateRecord(Long id, SaveSalesRequest request) {
         SalesRecord existing = getRecord(id);
         checkRequest(request);
@@ -144,12 +147,14 @@ public class SalesServiceImpl implements SalesService {
     }
 
     @Override
+    /** 删除记录：先通过 getRecord 确认存在，不存在会抛业务异常，存在才按主键删除。 */
     public void deleteRecord(Long id) {
         getRecord(id);
         salesRecordRepository.deleteById(id);
     }
 
     @Override
+    /** 查询全部销售记录，供统计和 Excel 导出使用。 */
     public List<SalesRecord> listAllRecords() {
         return salesRecordRepository.findAll();
     }
@@ -177,12 +182,14 @@ public class SalesServiceImpl implements SalesService {
         }
     }
 
+    /** 记录编号只允许 1～20 位字母、数字、下划线或短横线，避免把空白或特殊符号存进业务编号。 */
     private void checkRecordNo(String recordNo) {
         if (!recordNo.matches("[A-Za-z0-9_-]{1,20}")) {
             throw new BusinessException("记录编号只能包含 1～20 位字母、数字、下划线或短横线");
         }
     }
 
+    /** 按 id 查询品牌，查不到时抛出业务异常“所选品牌不存在”。 */
     private BrandPrice requireBrand(Long brandId) {
         BrandPrice brand = brandRepository.findById(brandId);
         if (brand == null) {

@@ -34,6 +34,7 @@ public class ImportServiceImpl implements ImportService {
     }
 
     @Override
+    /** 预览：调用 validateRows 做业务校验并统计总行数、有效行数、无效行数，封装成 ImportPreview，不写数据库。 */
     public ImportPreview preview(String fileName, List<ImportRow> parsedRows) {
         List<ImportRow> rows = validateRows(parsedRows);
         int validRows = 0;
@@ -52,6 +53,7 @@ public class ImportServiceImpl implements ImportService {
     }
 
     @Override
+    /** 正式导入：逐行跳过无效行，有效行按记录编号决定 update 或 insert，累计新增/更新/失败数并写入导入日志。 */
     public ImportResult importRows(String fileName, List<ImportRow> parsedRows, Long operatorId, String operatorName) {
         List<ImportRow> rows = validateRows(parsedRows);
         int inserted = 0;
@@ -182,6 +184,7 @@ public class ImportServiceImpl implements ImportService {
         return rows;
     }
 
+    /** 复制一行 DTO，后续校验只改副本，避免把调用者手里的预览数据改掉。 */
     private ImportRow copy(ImportRow source) {
         ImportRow row = new ImportRow();
         row.setRowNumber(source.getRowNumber());
@@ -209,6 +212,7 @@ public class ImportServiceImpl implements ImportService {
         return builder.toString();
     }
 
+    /** 去掉文件名里的目录部分，空白时用 sales.xlsx，过长截断到数据库列允许的 255 字符。 */
     private String normalizeFileName(String fileName) {
         String name = trim(fileName).replace('\\', '/');
         int slash = name.lastIndexOf('/');
@@ -221,6 +225,7 @@ public class ImportServiceImpl implements ImportService {
         return name.length() > 255 ? name.substring(0, 255) : name;
     }
 
+    /** 空引用当作空串处理，其余去掉首尾空格。 */
     private String trim(String value) {
         return value == null ? "" : value.trim();
     }

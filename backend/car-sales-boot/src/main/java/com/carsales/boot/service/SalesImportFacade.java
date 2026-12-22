@@ -28,6 +28,7 @@ public class SalesImportFacade {
         this.importService = importService;
     }
 
+    /** 预览上传文件：检查非空、交给 POI 读取器解析成行，再交给核心导入业务校验，全程不写数据库。 */
     public ImportPreview preview(MultipartFile file) {
         // 预览阶段只读取、解析、校验，不写任何数据库表。
         String fileName = fileName(file);
@@ -36,6 +37,7 @@ public class SalesImportFacade {
     }
 
     @Transactional(rollbackFor = Exception.class)
+    /** 正式导入：重新解析文件后交给核心业务写入销售记录和导入日志，异常时整个事务回滚。 */
     public ImportResult commit(MultipartFile file, UserView operator) {
         // 正式导入放在一个事务里：任何未捕获的异常都会让本次新增、更新和日志一起回滚。
         String fileName = fileName(file);
@@ -43,6 +45,7 @@ public class SalesImportFacade {
         return importService.importRows(fileName, rows, operator.getId(), operator.getDisplayName());
     }
 
+    /** 检查上传文件不为空并取得输入流，调用 POI 读取器返回工作簿中的数据行。 */
     private List<ImportRow> read(MultipartFile file) {
         // 先排除没有选择文件或空文件的情况，再交给 POI 读取器解析。
         if (file == null || file.isEmpty()) {
@@ -55,6 +58,7 @@ public class SalesImportFacade {
         }
     }
 
+    /** 取得浏览器上传时的原始文件名；为空时使用默认名 sales.xlsx。 */
     private String fileName(MultipartFile file) {
         // 浏览器上传的原始文件名可能为 null，这里给一个安全的默认名称。
         if (file == null || file.isEmpty()) {

@@ -27,6 +27,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    /** 查询所有用户并逐个转成不含 passwordHash 的 UserView。 */
     public List<UserView> listUsers() {
         List<UserView> result = new ArrayList<>();
         for (UserAccount account : userRepository.findAll()) {
@@ -36,6 +37,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    /** 创建用户：校验用户名格式、密码长度、显示名与角色，确认用户名不重复后 BCrypt 加密并插入，默认启用。 */
     public UserView createUser(CreateUserRequest request) {
         if (request == null) {
             throw new BusinessException("请填写用户信息");
@@ -63,6 +65,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    /** 修改用户：取旧账号并校验显示名、角色、启用状态；阻止管理员停用/降级自己；可选校验并加密新密码后更新。 */
     public UserView updateUser(Long id, UpdateUserRequest request, Long operatorId) {
         UserAccount existing = requireUser(id);
         if (request == null) {
@@ -93,6 +96,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    /** 删除用户：确认账号存在，禁止删除当前操作者，并保护系统中最后一个启用管理员，然后按主键删除。 */
     public void deleteUser(Long id, Long operatorId) {
         UserAccount existing = requireUser(id);
         if (operatorId != null && operatorId.equals(id)) {
@@ -105,6 +109,7 @@ public class UserServiceImpl implements UserService {
         userRepository.deleteById(id);
     }
 
+    /** 按主键查询用户，不存在时抛出业务异常。 */
     private UserAccount requireUser(Long id) {
         UserAccount account = userRepository.findById(id);
         if (account == null) {
@@ -113,6 +118,7 @@ public class UserServiceImpl implements UserService {
         return account;
     }
 
+    /** 显示名称去掉首尾空格后要求非空且不超过 30 个字，返回整理后的名称。 */
     private String checkDisplayName(String value) {
         String name = trim(value);
         if (name.isEmpty() || name.length() > 30) {
@@ -121,12 +127,14 @@ public class UserServiceImpl implements UserService {
         return name;
     }
 
+    /** 密码不能为 null，长度必须在 6～50 位之间，不合法就抛 BusinessException。 */
     private void checkPassword(String password) {
         if (password == null || password.length() < 6 || password.length() > 50) {
             throw new BusinessException("密码长度必须在 6～50 位之间");
         }
     }
 
+    /** 空引用当作空串，其余去掉首尾空格。 */
     private String trim(String value) {
         return value == null ? "" : value.trim();
     }

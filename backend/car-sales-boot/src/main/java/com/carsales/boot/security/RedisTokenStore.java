@@ -21,11 +21,13 @@ public class RedisTokenStore implements TokenStore {
     }
 
     @Override
+    /** 把“令牌 → 用户编号”写入 Redis，并设置 ttlSeconds 秒后自动过期。 */
     public void save(String token, Long userId, long ttlSeconds) {
         redisTemplate.opsForValue().set(KEY_PREFIX + token, String.valueOf(userId), Duration.ofSeconds(ttlSeconds));
     }
 
     @Override
+    /** 用令牌拼出 Redis key 并读取用户编号；不存在或值格式异常都返回 null。 */
     public Long findUserId(String token) {
         String value = redisTemplate.opsForValue().get(KEY_PREFIX + token);
         if (value == null) {
@@ -39,8 +41,8 @@ public class RedisTokenStore implements TokenStore {
     }
 
     @Override
+    /** 删除令牌对应的 Redis key，使用户退出后该令牌立即失效。 */
     public void remove(String token) {
         redisTemplate.delete(KEY_PREFIX + token);
     }
 }
-
