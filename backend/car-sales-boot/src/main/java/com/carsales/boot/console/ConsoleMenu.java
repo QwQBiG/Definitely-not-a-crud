@@ -28,6 +28,7 @@ import com.carsales.excel.SalesWorkbookWriter;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.io.Console;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.math.BigDecimal;
@@ -36,6 +37,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.Arrays;
 import java.util.Scanner;
 
 /**
@@ -99,8 +101,8 @@ public class ConsoleMenu {
     private void printBanner() {
         out.println();
         out.println("╔══════════════════════════════════════════════════════════════╗");
-        out.println("║          以太汽车销售管理系统 · 终端版（共享 MySQL）          ║");
-        out.println("║     与网页版共用同一套 Service / MyBatis / MySQL 数据          ║");
+        out.println("║          以太汽车销售管理系统 · 终端版（共享 MySQL）         ║");
+        out.println("║     与网页版共用同一套 Service / MyBatis / MySQL 数据        ║");
         out.println("╚══════════════════════════════════════════════════════════════╝");
     }
 
@@ -204,7 +206,7 @@ public class ConsoleMenu {
         if (username == null) {
             return;
         }
-        String password = readLine("密码：");
+        String password = readPasswordMasked("密码：");
         if (password == null) {
             return;
         }
@@ -727,7 +729,7 @@ public class ConsoleMenu {
         if (username == null) {
             return;
         }
-        String password = readLine("初始密码（6～50位）：");
+        String password = readPasswordMasked("初始密码（6～50位）：");
         if (password == null) {
             return;
         }
@@ -775,7 +777,7 @@ public class ConsoleMenu {
         if (enabledText == null) {
             return;
         }
-        String password = readLine("新密码（直接回车不修改）：");
+        String password = readPasswordMasked("新密码（直接回车不修改）：");
         if (password == null) {
             return;
         }
@@ -834,6 +836,35 @@ public class ConsoleMenu {
             return null;
         }
         return scanner.nextLine().trim();
+    }
+
+    /**
+     * 读取密码时不把用户输入的真实字符显示在终端。
+     * 真正在命令行窗口运行时使用 JDK 的 Console.readPassword() 关闭回显，按回车后只打印对应数量的星号；
+     * 输入被重定向（例如自动化测试）时 System.console() 为 null，退回普通按行读取并交给业务层校验。
+     */
+    private String readPasswordMasked(String prompt) {
+        Console console = System.console();
+        if (console == null) {
+            return readLine(prompt);
+        }
+        out.print(prompt);
+        out.flush();
+        char[] secret = console.readPassword();
+        if (secret == null) {
+            // 某些重定向环境仍会返回 Console 对象，但 readPassword 返回 null；此时退回 Scanner 读取。
+            String fallback = readLine("");
+            if (fallback == null) {
+                lastEof = true;
+                out.println();
+            }
+            return fallback;
+        }
+        String password = new String(secret);
+        // 读完立即擦掉字符数组中的原始内容，终端只显示与长度相同的星号。
+        Arrays.fill(secret, '\0');
+        out.println("*".repeat(password.length()));
+        return password;
     }
 
     /** 把文本转成 Long；空串或不是数字时返回 null，由调用者决定怎样提示。 */
