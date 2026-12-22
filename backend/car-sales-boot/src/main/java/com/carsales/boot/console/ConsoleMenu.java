@@ -57,6 +57,9 @@ public class ConsoleMenu {
     private final UserService userService;
     private final SalesWorkbookReader workbookReader;
     private final SalesWorkbookWriter workbookWriter;
+    /** 真实命令行窗口对应的 Console；输入输出被重定向时为 null，改用 Scanner 读取测试输入。 */
+    private final Console console = System.console();
+    /** 非交互环境（管道、重定向、IDE 运行）下从标准输入按行读取。 */
     private final Scanner scanner = new Scanner(System.in, StandardCharsets.UTF_8);
     private final PrintStream out = System.out;
     private final ConsoleBasics basics = new ConsoleBasics();
@@ -108,6 +111,7 @@ public class ConsoleMenu {
 
     /** 未登录时的菜单：登录、纯 Java 基础演示、退出。返回 false 表示程序结束。 */
     private boolean guestMenu() {
+        clearPage();
         out.println();
         out.println("──────────── 主菜单（未登录）────────────");
         out.println("  1. 登录系统（管理员 / 销售员）");
@@ -119,8 +123,12 @@ public class ConsoleMenu {
         }
         if ("1".equals(choice)) {
             safely(this::login);
+            if (currentUser == null) {
+                // 登录失败时先停住让用户看到错误原因，按回车清屏后再试。
+                pause("按回车返回主菜单……");
+            }
         } else if ("2".equals(choice)) {
-            basics.showMenu(scanner);
+            basics.showMenu(this::readLine, this::clearPage);
         } else {
             out.println("没有这个选项，请输入 0、1 或 2。");
         }
@@ -129,6 +137,7 @@ public class ConsoleMenu {
 
     /** 登录成功后的业务菜单。返回 false 表示选择退出并结束程序。 */
     private boolean businessMenu() {
+        clearPage();
         out.println();
         out.println("──────────── 业务菜单 ────────────");
         out.println("当前用户：" + currentUser.getDisplayName() + "（" + currentUser.getRoleLabel() + "）");
@@ -149,34 +158,34 @@ public class ConsoleMenu {
         }
         switch (choice) {
             case "1":
-                safely(this::showDashboard);
+                runPage(this::showDashboard);
                 break;
             case "2":
-                safely(this::querySales);
+                runPage(this::querySales);
                 break;
             case "3":
-                safely(this::createSales);
+                runPage(this::createSales);
                 break;
             case "4":
-                safely(this::updateSales);
+                runPage(this::updateSales);
                 break;
             case "5":
-                safely(this::deleteSales);
+                runPage(this::deleteSales);
                 break;
             case "6":
-                safely(this::brandMenu);
+                runPage(this::brandMenu);
                 break;
             case "7":
-                safely(this::importExcel);
+                runPage(this::importExcel);
                 break;
             case "8":
-                safely(this::exportExcel);
+                runPage(this::exportExcel);
                 break;
             case "9":
-                safely(this::userMenu);
+                runPage(this::userMenu);
                 break;
             case "10":
-                basics.showMenu(scanner);
+                basics.showMenu(this::readLine, this::clearPage);
                 break;
             default:
                 out.println("没有这个选项，请输入 0～10。");
@@ -193,6 +202,23 @@ public class ConsoleMenu {
         } catch (RuntimeException e) {
             out.println("[操作失败] " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
         }
+    }
+
+    /** 业务页面的统一流程：执行功能 → 捕获异常给出提示 → 等用户按回车 → 回到菜单时自动清屏。 */
+    private void runPage(Runnable action) {
+        safely(action);
+        pause("按回车返回主菜单……");
+    }
+
+    /** 清空整个命令行窗口并把光标移回左上角，避免长输出挤在窗口底部。 */
+    private void clearPage() {
+        out.print("\u001b[2J\u001b[H");
+        out.flush();
+    }
+
+    /** 在页面底部等待回车，让用户先看完当前结果再返回菜单。 */
+    private void pause(String message) {
+        readLine(message);
     }
 
     private boolean isAdmin() {
@@ -830,6 +856,18 @@ public class ConsoleMenu {
         out.print(prompt);
         out.flush();
         lastEof = false;
+        if (console != null) {
+            // 真实命令行窗口统一用 Console.readLine 读取整行，避免和 Scanner 的缓冲区混用造成输入错位。
+            String line = null;
+            try {
+                line = console.readLine();
+            } catch (RuntimeException ignored) {
+                // 极少数重定向环境会返回 Console 对象但读取失败，下面退回 Scanner。
+            }
+            if (line != null) {
+                return line.trim();
+            }
+        }
         if (!scanner.hasNextLine()) {
             lastEof = true;
             out.println();
@@ -844,27 +882,35 @@ public class ConsoleMenu {
      * 输入被重定向（例如自动化测试）时 System.console() 为 null，退回普通按行读取并交给业务层校验。
      */
     private String readPasswordMasked(String prompt) {
-        Console console = System.console();
         if (console == null) {
             return readLine(prompt);
         }
         out.print(prompt);
         out.flush();
-        char[] secret = console.readPassword();
+        char[] secret = null;
+        try {
+            secret = console.readPassword();
+        } catch (RuntimeException ignored) {
+            // 重定向环境不能使用原生无回显读取时退回普通读取。
+        }
         if (secret == null) {
-            // 某些重定向环境仍会返回 Console 对象，但 readPassword 返回 null；此时退回 Scanner 读取。
-            String fallback = readLine("");
-            if (fallback == null) {
-                lastEof = true;
-                out.println();
-            }
-            return fallback;
+            out.println();
+            return readLineFromScanner();
         }
         String password = new String(secret);
         // 读完立即擦掉字符数组中的原始内容，终端只显示与长度相同的星号。
         Arrays.fill(secret, '\0');
         out.println("*".repeat(password.length()));
         return password;
+    }
+
+    /** 已经由调用者打印过提示后，直接从 Scanner 读取一行；用于 Console 方法不可用的重定向环境。 */
+    private String readLineFromScanner() {
+        if (!scanner.hasNextLine()) {
+            lastEof = true;
+            return null;
+        }
+        return scanner.nextLine().trim();
     }
 
     /** 把文本转成 Long；空串或不是数字时返回 null，由调用者决定怎样提示。 */

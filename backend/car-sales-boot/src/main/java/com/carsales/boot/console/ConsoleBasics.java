@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Scanner;
 
 /**
  * 终端版的 Java 基础演示。
@@ -20,9 +19,17 @@ import java.util.Scanner;
  * 通过几段可以直接运行的小程序展示类与对象、封装、继承、多态、集合循环和异常。
  */
 public class ConsoleBasics {
+    /** 读取一行输入的统一入口，由 ConsoleMenu 提供：真实终端用 Console，重定向测试退回 Scanner。 */
+    @FunctionalInterface
+    public interface LineReader {
+        String readLine(String prompt);
+    }
+
     /** 终端演示菜单：读取用户输入的数字，调用对应的小演示。 */
-    public void showMenu(Scanner scanner) {
+    public void showMenu(LineReader reader, Runnable clearPage) {
         while (true) {
+            // 每一页先清屏，菜单始终从窗口顶部开始显示，旧输出不会把内容顶到看不见的位置。
+            clearPage.run();
             System.out.println();
             System.out.println("──────────── Java 基础演示 ────────────");
             System.out.println("  1. 继承与多态：不同车型的质保和提成");
@@ -31,8 +38,7 @@ public class ConsoleBasics {
             System.out.println("  4. 异常处理：if 校验不通过就抛出业务异常");
             System.out.println("  5. 依次运行以上全部演示");
             System.out.println("  0. 返回上一级菜单");
-            System.out.print("请选择：");
-            String choice = readLine(scanner);
+            String choice = reader.readLine("请选择：");
             if (choice == null || "0".equals(choice)) {
                 return;
             }
@@ -58,6 +64,8 @@ public class ConsoleBasics {
                 default:
                     System.out.println("没有这个选项，请输入 0～5。");
             }
+            // 输出结束后停住等待回车，用户看完这一页再回到菜单，不会出现提示符被挤在最后一行的情况。
+            reader.readLine("按回车返回演示菜单……");
         }
     }
 
@@ -169,11 +177,4 @@ public class ConsoleBasics {
         }
     }
 
-    /** 从 Scanner 读取一行并去掉首尾空格；输入结束时返回 null。 */
-    private String readLine(Scanner scanner) {
-        if (!scanner.hasNextLine()) {
-            return null;
-        }
-        return scanner.nextLine().trim();
-    }
 }
