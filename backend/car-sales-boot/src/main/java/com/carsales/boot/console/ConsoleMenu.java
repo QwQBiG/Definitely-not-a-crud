@@ -29,7 +29,6 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.io.Console;
-import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.math.BigDecimal;
@@ -39,6 +38,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.Arrays;
+import java.util.Scanner;
 
 /**
  * 终端版菜单入口。
@@ -59,6 +59,8 @@ public class ConsoleMenu {
     private final SalesWorkbookWriter workbookWriter;
     /** 真实命令行窗口对应的 Console；输入输出被重定向时为 null，改用 Scanner 读取测试输入。 */
     private final Console console = System.console();
+    /** 重定向或自动化测试时 Console 方法不可用，用 Scanner 按 UTF-8 读取标准输入。 */
+    private final Scanner scanner = new Scanner(System.in, StandardCharsets.UTF_8);
     private final PrintStream out = System.out;
     private final ConsoleBasics basics = new ConsoleBasics();
 
@@ -94,6 +96,7 @@ public class ConsoleMenu {
         } finally {
             // 正常退出或按 Ctrl+C 时都尝试注销令牌；Redis 暂时不可用也不影响退出程序。
             logoutQuietly();
+            scanner.close();
         }
     }
 
@@ -637,15 +640,27 @@ public class ConsoleMenu {
             out.println("当前角色是销售员，只有管理员可以导入 Excel。");
             return;
         }
-        String pathText = readLine("请输入 .xlsx 文件路径（例如 C:\\data\\以太汽车全年销量统计表.xlsx）：");
+        String pathText = readLine("请输入 .xlsx 路径（直接回车默认 exports/sales-records.xlsx；多个目录请用正斜杠 /）：");
         if (pathText == null) {
             return;
         }
         if (pathText.isEmpty()) {
-            out.println("路径不能为空。");
+            pathText = "exports/sales-records.xlsx";
+        }
+        // JDK 24 的 Console.readLine 会吞掉反斜杠：统一改用 Windows 同样接受的正斜杠 /。
+        pathText = pathText.trim().replace('\\', '/');
+        if (pathText.length() >= 2 && pathText.startsWith("\"") && pathText.endsWith("\"")) {
+            pathText = pathText.substring(1, pathText.length() - 1);
+        }
+        if (pathText.matches("^[A-Za-z]:[^/].*")) {
+            out.println("路径格式不正确：请输入带正斜杠的完整路径，例如 D:/Projects/OOPJavaWork/Others/env/exports/sales-records.xlsx");
             return;
         }
         Path path = Paths.get(pathText).toAbsolutePath().normalize();
+        if (!Files.isRegularFile(path)) {
+            out.println("找不到文件：" + path + "。请检查路径，多个目录用正斜杠 / 分隔；直接回车可导入默认 exports/sales-records.xlsx。");
+            return;
+        }
         List<ImportRow> rows;
         try (InputStream input = Files.newInputStream(path)) {
             rows = workbookReader.readRows(input);
@@ -687,12 +702,20 @@ public class ConsoleMenu {
 
     /** 导出全部销售记录：询问保存路径，用与网页导出相同的 POI 写出器生成 xlsx 文件。 */
     private void exportExcel() {
-        String pathText = readLine("导出到哪个文件（直接回车默认 exports/sales-records.xlsx）：");
+        String pathText = readLine("导出到哪个文件（直接回车默认 exports/sales-records.xlsx；多个目录请用正斜杠 /）：");
         if (pathText == null) {
             return;
         }
         if (pathText.isEmpty()) {
             pathText = "exports/sales-records.xlsx";
+        }
+        pathText = pathText.trim().replace('\\', '/');
+        if (pathText.length() >= 2 && pathText.startsWith("\"") && pathText.endsWith("\"")) {
+            pathText = pathText.substring(1, pathText.length() - 1);
+        }
+        if (pathText.matches("^[A-Za-z]:[^/].*")) {
+            out.println("路径格式不正确：请使用正斜杠 /，例如 D:/Projects/OOPJavaWork/Others/env/exports/sales-records.xlsx");
+            return;
         }
         Path target = Paths.get(pathText).toAbsolutePath().normalize();
         try {
@@ -848,22 +871,29 @@ public class ConsoleMenu {
         return lastEof;
     }
 
-    /**
-     * 输出提示并读取一行输入，去掉首尾空格；输入流已经结束时记录 lastEof 并返回 null。
-     * JDK 24 的 Console.readLine 会把反斜杠当作转义符删掉，导致 Windows 路径失去分隔符；
-     * 因此普通输入统一用 readRawLine 从 System.in 读取，原样保留路径中的反斜杠。
-     */
+    /** 输出提示并读取一行输入，去掉首尾空格；输入流已经结束时记录 lastEof 并返回 null。 */
     private String readLine(String prompt) {
         out.print(prompt);
         out.flush();
         lastEof = false;
-        String line = readRawLine();
-        if (line == null) {
+        if (console != null) {
+            // 真实命令行窗口统一用 Console.readLine 读取整行，不能用 System.in 混读，否则会破坏终端的行编辑状态。
+            String line = null;
+            try {
+                line = console.readLine();
+            } catch (RuntimeException ignored) {
+                // 极少数重定向环境会返回 Console 对象但读取失败，下面退回 Scanner。
+            }
+            if (line != null) {
+                return line.trim();
+            }
+        }
+        if (!scanner.hasNextLine()) {
             lastEof = true;
             out.println();
             return null;
         }
-        return line.trim();
+        return scanner.nextLine().trim();
     }
 
     /**
@@ -885,12 +915,7 @@ public class ConsoleMenu {
         }
         if (secret == null) {
             out.println();
-            String fallback = readRawLine();
-            if (fallback == null) {
-                lastEof = true;
-                return null;
-            }
-            return fallback.trim();
+            return readLineFromScanner();
         }
         String password = new String(secret);
         // 读完立即擦掉字符数组中的原始内容，终端只显示与长度相同的星号。
@@ -899,33 +924,13 @@ public class ConsoleMenu {
         return password;
     }
 
-    /**
-     * 从 System.in 逐字节读到换行并统一按 UTF-8 解码。
-     * 不使用带预读缓冲的 Scanner/Reader，避免它与原生密码读取争抢输入；也不经过 Console.readLine 的转义处理，
-     * 从而原样保留 Windows 路径中的反斜杠。输入结束且没有读到任何内容时返回 null。
-     */
-    private String readRawLine() {
-        try {
-            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-            while (true) {
-                int value = System.in.read();
-                if (value == -1) {
-                    if (buffer.size() == 0) {
-                        return null;
-                    }
-                    break;
-                }
-                if (value == '\n') {
-                    break;
-                }
-                if (value != '\r') {
-                    buffer.write(value);
-                }
-            }
-            return buffer.toString(StandardCharsets.UTF_8);
-        } catch (IOException e) {
+    /** 已经打印过提示时直接从 Scanner 读取一行；用于重定向环境或原生密码读取不可用时的安全回退。 */
+    private String readLineFromScanner() {
+        if (!scanner.hasNextLine()) {
+            lastEof = true;
             return null;
         }
+        return scanner.nextLine().trim();
     }
 
     /** 把文本转成 Long；空串或不是数字时返回 null，由调用者决定怎样提示。 */
